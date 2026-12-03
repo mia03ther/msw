@@ -54,6 +54,7 @@ export function setupWorker(...handlers: Array<AnyHandler>): SetupWorker {
               url:
                 options?.serviceWorker?.url?.toString() || DEFAULT_WORKER_URL,
               options: options?.serviceWorker?.options,
+              bypassScripts: options?.serviceWorker?.bypassScripts,
             },
             findWorker: options?.findWorker,
           })

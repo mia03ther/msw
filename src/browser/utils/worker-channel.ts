@@ -138,6 +138,7 @@ type OutgoingWorkerEvents =
   | 'INTEGRITY_CHECK_REQUEST'
   | 'KEEPALIVE_REQUEST'
   | 'CLIENT_CLOSE'
+  | 'BYPASS_SCRIPTS'
 
 export interface WorkerChannelOptions {
   getWorker: () => Promise<ServiceWorker>

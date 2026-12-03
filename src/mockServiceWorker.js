@@ -17,6 +17,16 @@ const ACTIVE_CLIENTS_CACHE_KEY = '/__msw__/active-clients'
 
 const activeClientIds = new Set()
 /**
+ * Whether to let same-origin script requests bypass the worker.
+ * A worker-issued passthrough fetch has destination "" so the browser
+ * sends "Sec-Fetch-Dest: empty" instead of "script", which breaks
+ * server-side caching decisions that rely on "script" (e.g. Vitest
+ * Browser Mode's module cache).
+ * Opted in by the client via the "BYPASS_SCRIPTS" message.
+ * @see https://github.com/mswjs/msw/issues/2843
+ */
+let bypassSameOriginScripts = false
+/**
  * @type {Map<string, Set<Promise<Response>>>}
  */
 const pendingRequests = new Map()
@@ -133,7 +143,16 @@ addEventListener('message', function (event) {
           break
         }
 
+        case 'BYPASS_SCRIPTS': {
+          bypassSameOriginScripts = true
+          break
+        }
+
         case 'MOCK_ACTIVATE': {
+          // A fresh activation starts with interception enabled for
+          // every request. The client re-sends "BYPASS_SCRIPTS" after
+          // this message when script bypass is opted in.
+          bypassSameOriginScripts = false
           activeClientIds.add(clientId)
           await storeActiveClientIds()
 
@@ -159,6 +178,20 @@ addEventListener('fetch', function (event) {
   if (
     event.request.cache === 'only-if-cached' &&
     event.request.mode !== 'same-origin'
+  ) {
+    return
+  }
+
+  // Let same-origin script requests bypass the worker when opted in.
+  // Intercepting them would re-issue the request from the worker, whose
+  // destination is "" ("Sec-Fetch-Dest: empty"), so the server no longer
+  // sees a script request and its caching decisions break (e.g. Vitest
+  // Browser Mode's module cache).
+  // @see https://github.com/mswjs/msw/issues/2843
+  if (
+    bypassSameOriginScripts &&
+    event.request.destination === 'script' &&
+    new URL(event.request.url).origin === self.location.origin
   ) {
     return
   }

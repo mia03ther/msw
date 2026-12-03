@@ -183,6 +183,34 @@ console.log('Application ready')
   expect(stdout.trim()).toBe('Application ready')
 })
 
+test('forwards bypassScripts to the browser network', () => {
+  const plugin = msw({ bypassScripts: true })
+  const load = plugin.load as (
+    this: { environment: { name: string; config: { consumer: string } } },
+    id: string,
+  ) => string | undefined
+  const code = load.call(
+    { environment: { name: 'client', config: { consumer: 'client' } } },
+    '\0virtual:msw',
+  )
+
+  expect(code).toContain('"bypassScripts":true')
+})
+
+test('does not bypass scripts by default', () => {
+  const plugin = msw()
+  const load = plugin.load as (
+    this: { environment: { name: string; config: { consumer: string } } },
+    id: string,
+  ) => string | undefined
+  const code = load.call(
+    { environment: { name: 'client', config: { consumer: 'client' } } },
+    '\0virtual:msw',
+  )
+
+  expect(code).toContain('"bypassScripts":false')
+})
+
 test('serves the worker when the dev server runs in production', async () => {
   vi.stubEnv('NODE_ENV', 'production')
   const server = await createServer({

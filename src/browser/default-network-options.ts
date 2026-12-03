@@ -10,13 +10,19 @@ import { supportsServiceWorker } from './utils/supports'
 
 export function createDefaultNetworkOptions(
   workerUrl = '/mockServiceWorker.js',
+  options?: { bypassScripts?: boolean },
 ): DefineNetworkOptions<
   [ServiceWorkerSource | FallbackHttpSource, InterceptorSource]
 > {
   return {
     sources: [
       supportsServiceWorker()
-        ? new ServiceWorkerSource({ serviceWorker: { url: workerUrl } })
+        ? new ServiceWorkerSource({
+            serviceWorker: {
+              url: workerUrl,
+              bypassScripts: options?.bypassScripts,
+            },
+          })
         : new FallbackHttpSource(),
       new InterceptorSource({
         interceptors: [

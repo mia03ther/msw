@@ -29,6 +29,19 @@ export interface StartOptions extends SharedOptions {
      */
     url?: string
     options?: RegistrationOptions
+    /**
+     * Lets same-origin script requests bypass the worker entirely.
+     * By default the worker intercepts every request and re-issues
+     * unhandled ones from the worker, whose destination is "" so the
+     * browser sends "Sec-Fetch-Dest: empty" instead of "script".
+     * That breaks server-side caching decisions that rely on "script"
+     * (e.g. Vitest Browser Mode's module cache).
+     * When enabled, request handlers can no longer mock same-origin
+     * `<script>` / `import` requests.
+     * @see https://github.com/mswjs/msw/issues/2843
+     * @default false
+     */
+    bypassScripts?: boolean
   }
 
   /**
